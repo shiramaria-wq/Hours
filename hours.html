@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>השעות שלי</title>
+<meta name="claude:search" content="מתכנן שעות עבודה ודוח נוכחות לטלפון. רושמים כניסה ויציאה, מקבלים המלצת שעות, רכב או תחבצ ושעות שינה, ועוקבים אחרי מאזן, הרגלים והערות. מצב יום ולילה.">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--c:#15110c;--t:#f3ead7;--m:#a99d85;--a:#d4af5f;--w:#ff6b7a;--g:#7fb58a;--l:#3a3020;box-sizing:border-box;padding-top:env(safe-area-inset-top)}
+:root[data-theme=light]{--bg:#f7f2ea;--c:#fff;--t:#2a1b1e;--m:#75646a;--a:#7a1f36;--w:#e8590c;--g:#2e6b45;--l:#e4d8cc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:17px/1.45 Assistant,Arial,sans-serif}
+main{max-width:440px;margin:auto;padding:12px 14px 220px}
+h1,h2,h3{margin:0;font-weight:800}h1{font-size:22px}h2{font-size:30px;text-align:center}h3{font-size:18px;margin:16px 0 6px}
+b.big{display:block;font-size:40px;color:var(--a)}
+.r{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;margin:10px 0}
+.c{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:12px;margin:10px 0}
+button,input,select,textarea{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:10px;padding:8px 10px;min-height:44px;max-width:100%}
+input:not([type=checkbox]),select,textarea,label button{width:100%}label{flex:1;min-width:0;font-size:15px;color:var(--m)}
+.p,.on{background:var(--a);color:var(--bg);font-weight:700}.p{flex:1;width:100%}
+#foot{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 18px);max-width:440px;margin:auto;background:var(--c);border:1px solid var(--l);border-radius:18px;padding:8px;z-index:2}
+#foot .r{margin:0 0 6px;align-items:center}nav{display:flex;border-top:1px solid var(--l)}nav button{flex:1;border:0;background:none;color:var(--m);padding:6px 0}nav .sel{color:var(--a);font-weight:800}
+.ruler{position:relative;height:48px;background:var(--l);border-radius:10px;margin-top:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ruler i{position:absolute;top:0;bottom:0;background:var(--a);border-inline:6px solid var(--t)}.ruler u{position:absolute;bottom:0;height:8px;background:var(--w)}.drag{outline:3px solid var(--t)}
+small{color:var(--m)}.w{color:var(--w)}.g{color:var(--g)}ul{margin:8px 0;padding-inline-start:18px}
+.d{display:flex;gap:6px;margin:6px 0}.d button:first-child{flex:1;display:flex;justify-content:space-between;text-align:start;font-size:15px}.d button{padding:6px}
+.ck{display:flex;gap:10px;align-items:center;color:var(--t);min-height:40px}.ck input{width:22px;height:22px;accent-color:var(--a)}
+#md{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:5}#md .c{width:300px}
+</style></head><body><main id="app">טוען…</main><div id="foot" hidden><div id="bar"></div><nav id="nav"></nav></div><div id="md"></div>
+<script>
+const $=i=>document.getElementById(i),
+esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+m=s=>s?+s.slice(0,2)*60+ +s.slice(3,5):null,p2=n=>String(n).padStart(2,'0'),
+f=n=>{n=(n+2880)%1440;return p2(n/60|0)+':'+p2(n%60)},
+hm=n=>`${Math.abs(n)/60|0}:${p2(Math.abs(n)%60)}`,du=n=>`<bdi dir="ltr">${n<0?'-':''}${hm(n)}</bdi>`,
+sg=n=>`<bdi dir="ltr" class="${n<0?'w':'g'}">${n<0?'-':'+'}${hm(n)}</bdi>`,
+rng=(a,b)=>`<bdi dir="ltr">${f(a)}–${f(b)}</bdi>`,cl=o=>JSON.parse(JSON.stringify(o)),
+iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),D=s=>new Date(s+'T12:00'),
+add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)},dm=d=>+d.slice(8)+'.'+ +d.slice(5,7),
+DN=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],
+HOL='2027-04-22 2027-04-28 2027-05-12 2027-06-11 2027-10-02 2027-10-03 2027-10-11 2027-10-16 2027-10-23',
+EVE='2027-04-21 2027-04-27 2027-06-10 2027-10-01 2027-10-10 2027-10-15 2027-10-22',
+TY={work:'יום עבודה',half:'חצי חופש',eve:'ערב חג',hol:'חג',vac:'חופש מלא',sick:'מחלה'},
+QT=['צעד קטן היום שווה יותר מתכנית גדולה מחר.','לא חייבים מושלם, מספיק להתחיל.','גם הפסקה קצרה היא חלק מהיום.','מה שהספקת היום נחשב.','קודם מים, ואז ממשיכים.','יום אחד בכל פעם.','מותר לצאת בזמן ולחיות.','את לא צריכה להספיק הכל היום.'],
+BUS='14:01 14:14 14:34 14:37 14:58 15:08 15:19 15:39 15:41 16:04 16:21 16:25 16:39 16:40 16:52 16:57 17:12 17:25 17:30 17:41 17:53 17:55 18:10 18:15 18:39 18:40 18:56 19:02 19:09 19:14 19:30 19:44 20:03 20:15 20:29 20:43'.split(' ').map(m),
+PT=[['06:28',367,450,'קו 14 ב־06:12, רכבת 06:28, קו 13/22 ב־06:59'],['07:28',418,510,'קו 14 ב־07:03, רכבת 07:28, קו 244 ב־07:59'],['08:28',486,565,'קו 14 ב־08:11, רכבת 08:28, קו 13/22 ב־08:55']],
+DEF={days:{},ev:[{wd:4,from:'20:00',to:'23:00',title:'תל אביב',place:'תל אביב',tr:60}],vac:0,theme:null,set:{},habits:['ללמוד','להתאמן','לאכול נכון'],ideas:[]};
+let S=cl(DEF),W=cl(DEF),today=iso(new Date()),sel=today,tab=0,miss=false,ref=null,q=Promise.resolve(),note='',edit=-1,F,msg='',copyTxt='';
+while(D(sel).getDay()>4)sel=add(sel,1);
+const cfg=()=>({prep:45,sleep:7,bed:'23:00',wake:'06:00',...W.set}),
+day=d=>W.days[d]||{},
+type=d=>day(d).t||(D(d).getDay()>4?'off':HOL.includes(d)?'hol':EVE.includes(d)?'eve':'work'),
+req=d=>{const w=D(d).getDay();return w>4||type(d)=='hol'?0:w==4?450:510},
+cnt=p=>(p=Math.min(720,Math.max(0,p)))>360?p-30:p,
+pres=d=>{const x=day(d);return x.in&&x.out?Math.max(0,m(x.out)-Math.max(420,m(x.in))):0},
+tot=d=>cnt(pres(d))+({eve:req(d),vac:req(d),sick:req(d),half:270}[type(d)]||0),
+done=d=>!!(day(d).in&&day(d).out)||['eve','vac','sick'].includes(type(d)),
+period=d=>{const x=D(d);const a=new Date(x.getFullYear(),x.getMonth()-(x.getDate()<21),21,12),o=[];for(let k=iso(a);;k=add(k,1)){o.push(k);if(k.endsWith('-20'))return o}},
+evs=d=>W.ev.filter(e=>e.date?e.date==d:e.wd==D(d).getDay()),
+drive=g=>g<430?35:g<=450?45:g<=555?60:35,back=x=>x<945?45:x<1050?60:x<1140?45:35,
+ride=b=>b>=945&&b<=1065?45:30,
+goFor=s=>[35,45,60].map(t=>s-t).find(g=>drive(g)<=s-g)??s-35,
+bedFor=w=>Math.min(m(cfg().bed)-1440,w-cfg().sleep*60);
+
+function rec(d){
+const t=type(d),w=D(d).getDay(),x=day(d),c=cfg();
+if(t!='work'&&t!='half')return{off:t=='off'?'סוף שבוע':TY[t]+'. לא עובדים'};
+const bal=period(d).filter(k=>k<d&&done(k)).reduce((a,k)=>a+tot(k)-req(k),0);
+let left=0;for(let i=0;i<5-w;i++)if(type(add(d,i))=='work')left++;
+const need=t=='half'?(w==4?210:240):req(d)-Math.round(bal/Math.max(1,left));
+let g=need>360?need+30:need;if(t=='work')g=Math.max(360,Math.min(720,x.plan||g));
+const std=t=='half'?g:req(d)+30,E=evs(d),wk=E.filter(e=>e.kind=='wake').map(e=>m(e.from)),
+O=E.filter(e=>e.kind!='wake').sort((a,b)=>m(a.from)-m(b.from)),am=O.filter(e=>m(e.from)<780),pm=O.filter(e=>m(e.from)>=780),
+prep=+x.prep||c.prep,base=x.early?270:m(c.wake),minW=Math.max(base,...wk),
+lim=Math.min(1200,...pm.map(e=>m(e.from)- +e.tr));
+const span=s=>{if(x.man)return x.man;if(pm.length&&lim>=1080)return[Math.max(s,Math.min(540,lim-g)),lim];let e=s+g;if(e>1140&&!x.plan)e=Math.max(1140,s+Math.min(g,std));return[s,Math.max(s,Math.min(e,lim))]};
+let go=am.length?m(am[0].from)- +(am[0].pre??am[0].tr):Math.max(minW+prep,385);
+const [cs,ce]=span(am.length?Math.max(...am.map(e=>m(e.to||e.from)+ +e.tr)):Math.max(420,go+drive(go)));
+if(x.man&&!am.length)go=goFor(cs);
+const car={car:1,start:cs,end:ce,go,home:ce+back(ce),how:`רכב: יציאה מהבית ב־${f(go)}${am.length?' לאילוץ':''}`};
+let pt=null;
+if(!am.length){
+let i=x.man?Math.max(0,PT.map(o=>o[2]<=x.man[0]).lastIndexOf(true)):PT.findIndex(o=>o[1]-prep>=minW);
+if(i<0)i=2;if(miss&&d==sel)i=Math.min(2,i+1);
+const o=PT[i];let[a,b]=span(o[2]),home=b+75,ret='';
+const first=BUS.find(u=>u-5>=b);
+if(first!=null){let tr=Math.ceil((first+ride(first)+9)/60)*60+1;if(miss&&d==sel)tr+=60;
+const u=BUS.filter(u=>u+ride(u)+10<=tr).pop();if(!x.man)b=u-5;home=tr+34;ret=`. חזרה: אוטובוס ${f(u)}, רכבת ${f(tr)}`}
+pt={car:0,start:a,end:b,go:o[1],home,how:'תחבצ: '+o[3]+ret}}
+const rc=!pt||w==4||O.length||g>=630||pt.home-car.home>45?'car':'pt',R=(x.mode||rc)=='pt'&&pt?pt:car,
+wake=R.go-prep,diff=cnt(R.end-R.start)+(t=='half'?270:0)-req(d),why=[];
+E.forEach(e=>why.push(e.kind=='wake'?`לא לקום לפני ${e.from}`:`יש לך ${esc(e.title||'אילוץ')} ב־${e.from}`));
+if(R.car&&!am.length&&R.go>=430&&R.go<=555)why.push('יציאה בין 7:15 ל־9:15, יש פקקים');
+if(R.end>=945&&R.end<1080)why.push('סיום סביב 16:00 עד 18:00, יש פקקים');
+if(R.car&&w==4)why.push('חמישי: עם רכב את לא תלויה בתחבצ');
+if(R.car&&g>=630)why.push('יום ארוך, ברכב עוקפים פקקים');
+if(bal)why.push(`מאזן לפני היום: ${sg(bal)}`);
+if(R.start>540)why.push('<b class="w">חריג: הגעה אחרי 9:00</b>');
+if(diff<-4)why.push(`צפוי חוסר של ${du(-diff)} שצריך להשלים`);
+if(R.end>1140)why.push('סיום אחרי 19:00, לא רצוי');
+if(wake<base||wk.some(v=>wake<v))why.push(`<b class="w">דורש קימה ב־${f(wake)}, מוקדם ממה שהגדרת</b>`);
+if(R.end-R.start>=660)why.push('יום מעייף, כדאי לישון מוקדם');
+if(x.bed){const sl=(wake-m(x.bed)+1440)%1440;if(sl<390)why.push(`ישנת מעט: ${du(sl)} שעות`)}
+return{...R,wake,why,rc,carO:car,ptO:pt,bal,diff}}
+
+const opt=(o,v)=>o.map(([k,l])=>`<option value="${k}"${k==v?' selected':''}>${l}</option>`).join(''),
+tb=(l,o,k,st=1,v)=>`<label>${l}<button onclick="pick('${o}','${k}',${st})">${v??((o=='F'?F:o=='set'?cfg():day(sel))[k]||'בחירה')}</button></label>`,
+arrows=(n,l)=>`<div class="r" style="align-items:center"><button onclick="move(${-n})">הקודם</button><h2>${l}</h2><button onclick="move(${n})">הבא</button></div>`,
+habitSum=ds=>W.habits.map(h=>`${esc(h)}: ${ds.filter(d=>day(d).h?.[h]).length}`).join(' · '),
+week=d=>[0,1,2,3,4].map(i=>add(d,i-D(d).getDay()));
+function prepTip(){const a=Object.keys(W.days).sort().map(k=>W.days[k].enough).filter(Boolean).slice(-10),n=a.filter(v=>v!='ok').length;return n>=3?`<div class="c">ב־${n} מתוך ${a.length} הימים האחרונים חסר לך זמן בבוקר. כדאי להוסיף 15 דקות התארגנות.</div>`:''}
+
+function vDay(){
+const x=day(sel),r=rec(sel),w=D(sel).getDay();
+let h=arrows(1,`יום ${DN[w]} ${dm(sel)}`)+`<p style="text-align:center">${QT[Math.floor(D(sel)/864e5)%QT.length]}</p>`;
+if(r.off)h+=`<div class="c">${r.off}</div>`;else{
+const dur=r.end-r.start,mb=(k,o)=>`<button class="p${(r.car?'car':'pt')==k?'':' no'}" style="${(r.car?'car':'pt')==k?'':'background:var(--c);color:var(--t)'}" ${o?'':'disabled'} onclick="setD('mode','${k}')">${k=='car'?'🚗':'🚆'} ${o?'בבית '+f(o.home):'לא זמין'}${r.rc==k?'<br>מומלץ':''}</button>`;
+h+=`<div class="c"><small>מומלץ לעבוד${x.man?' (ידני)':''}</small><b class="big" id="tm">${rng(r.start,r.end)}</b><div>${du(dur)} שעות · אחרי קיזוז ${du(cnt(dur))}<br>היום ${sg(r.diff)} · מאזן אחרי היום ${sg(r.bal+r.diff)}</div>
+<div class="ruler" id="rl" data-s="${r.start}" data-e="${r.end}"><i></i><u></u></div><div class="r"><small>7:00</small><small>לחיצה ארוכה וגרירה</small><small>20:00</small></div>
+${x.man?`<button onclick="setD('man')">חזרה להמלצה</button>`:''}<div class="r">${mb('car',r.carO)}${mb('pt',r.ptO)}</div>
+<div>${r.how}. בבית בערך ${f(r.home)}.</div><ul>${r.why.map(y=>`<li>${y}</li>`).join('')}</ul>
+<div>לקום ב־${f(r.wake)}.`;
+if(w==0)h+=` במוצ״ש לישון עד ${f(bedFor(r.wake))}.`;
+if(w<4){const n=rec(add(sel,1));if(!n.off)h+=`<br>הלילה: לישון עד ${f(bedFor(n.wake))} כדי לקום ב־${f(n.wake)} מחר.`}
+h+=`</div>`;
+if(x.in){const pl=x.lock||[r.start,r.end];h+=`<div class="c"><b>בפועל:</b> <bdi dir="ltr">${x.in}–${x.out||'…'}</bdi>${x.out?` · ${du(pres(sel))} שעות`:''}<br><small>מול התכנון: הגעה ${sg(m(x.in)-pl[0])}${x.out?` · יציאה ${sg(m(x.out)-pl[1])}`:''}</small></div>`}
+if(!r.car)h+=`<div class="r"><button class="p" onclick="miss=!miss;draw()">${miss?'חזרה לתכנית הרגילה':'פספסתי את הרכבת'}</button></div>`;
+h+=`</div>`}
+if(sel==today&&!x.out)h+=`<button class="p" onclick="punch()">${x.in?'יציאה':'כניסה'}</button>`;
+if(sel==today&&x.in&&!x.out){const a=Math.max(420,m(x.in));h+=`<div class="c">6 שעות ב־${f(a+360)}. יציאה אחרי זה ולפני ${f(a+390)} מפסידה זמן.</div>`}
+h+=`<div class="r">${tb('כניסה','day','in')}${tb('יציאה','day','out')}</div>
+<div class="r"><label>סוג יום<select onchange="setD('t',this.value)">${opt(Object.entries(TY),type(sel))}</select></label><label>אורך היום<select onchange="setD('plan',+this.value||undefined)">${opt([[0,'לפי המאזן'],[360,'קצר, 6'],[720,'ארוך, 12']],x.plan||0)}</select></label></div>
+<small>"לפי המאזן": יותר שעות כשיש חוסר, פחות כשיש עודף.</small>
+<div class="r"><label>התארגנות<select onchange="setD('prep',+this.value||undefined)">${opt([[0,`רגיל (${cfg().prep})`],...[30,45,60,75,90].map(v=>[v,v+' דק׳'])],x.prep||0)}</select></label><label class="ck"><input type="checkbox" ${x.early?'checked':''} onchange="setD('early',this.checked||undefined)">קימה לפני ${cfg().wake}</label></div>
+<h3>שינה וקימה בפועל</h3><div class="r">${tb('הלכתי לישון אתמול','day','bed',15)}${tb('קמתי ב־','day','woke')}</div>
+<label>היה לי מספיק זמן?<select onchange="setD('enough',this.value||undefined)">${opt([['','—'],['ok','כן'],['15','חסרו 15 דק׳'],['30','חסרו 30 דק׳'],['45','חסרו 45 דק׳ ויותר']],x.enough||'')}</select></label>
+<h3>לדאוג לעצמי</h3><div class="c">${W.habits.map((n,i)=>`<label class="ck"><input type="checkbox" ${x.h?.[n]?'checked':''} onchange="habit(${i},this.checked)">${esc(n)}</label>`).join('')}<textarea placeholder="הערות ליום" oninput="note_(this.value)">${esc(x.note)}</textarea><small>השבוע: ${habitSum(week(sel))}</small></div>`;
+return h}
+
+function vWeek(){return arrows(7,'השבוע')+week(sel).map(d=>{const r=rec(d),x=day(d);return`<div class="d"><button onclick="sel='${d}';tab=0;draw()"><span>${DN[D(d).getDay()]} ${dm(d)}</span><span>${x.in?`<bdi dir="ltr">${x.in}–${x.out||''}</bdi>`:r.off||rng(r.start,r.end)}</span></button>${r.off?'':['car','pt'].map(k=>`<button ${k=='pt'&&!r.ptO?'disabled':''} onclick="sel='${d}';setD('mode','${k}')">${(r.car?'car':'pt')==k?'☑':'☐'}${k=='car'?'🚗':'🚆'}</button>`).join('')}</div>`}).join('')+`<div class="c">יום של 6 ועוד יום של 12 נספרים 17:30, לעומת 17:00 בשני ימים של 9.</div><div class="c">${habitSum(week(sel))}</div>`}
+
+function vMonth(){const P=period(sel),R=P.reduce((a,d)=>a+req(d),0),C=P.filter(done).reduce((a,d)=>a+tot(d),0),B=P.filter(done).reduce((a,d)=>a+tot(d)-req(d),0),
+L=P.filter(d=>day(d).lock&&day(d).in&&day(d).out),ok=L.filter(d=>{const x=day(d);return Math.abs(m(x.in)-x.lock[0])<=15&&Math.abs(m(x.out)-x.lock[1])<=15}).length,
+used=P.reduce((a,d)=>a+({eve:.5,half:.5,vac:1}[type(d)]||0),0),row=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`;
+return arrows(31,`${dm(P[0])}–${dm(P.at(-1))}`)+`<div class="c">${row('תקן לפני קיזוז',du(R+P.filter(req).length*30))}${row('תקן אחרי קיזוז',du(R))}${row('נוכחות בפועל',du(P.reduce((a,d)=>a+pres(d),0)))}${row('נספר, כולל חופשות',du(C))}${row('נשאר להשלים',du(Math.max(0,R-C)))}${row('מאזן הימים שדווחו',sg(B))}</div>
+<div class="c">${row('התאמה לתכנון',L.length?`${Math.round(ok/L.length*100)}% (${ok} מתוך ${L.length})`:'אין עדיין נתונים')}<small>הגעה ויציאה עד 15 דקות מהתכנית.</small></div>
+<div class="c">${habitSum(P)}</div>${prepTip()}
+<div class="c">יתרת חופש: <b>${W.vac-used+(C>=R?1:0)}</b><br><small>יום נצבר רק כשהתקן מלא.</small><label>יתרה בתחילת החודש<input type="number" step=".5" value="${W.vac}" onchange="W.vac=+this.value;draw()"></label></div>`+
+P.filter(d=>D(d).getDay()<5).map(d=>{const x=day(d),t=type(d);return`<div class="d"><button onclick="sel='${d}';tab=0;draw()"><span>${DN[D(d).getDay()]} ${dm(d)}</span><span>${x.in?`<bdi dir="ltr">${x.in}–${x.out||''}</bdi> `:t!='work'?TY[t]+' ':''}${done(d)?du(tot(d)):''}</span></button></div>`}).join('')}
+
+const newF=()=>({kind:'ev',title:'',place:'',date:sel,rep:0,from:'08:00',to:'11:00',pre:30,tr:30}),
+nextP=()=>period(add(period(today).at(-1),1));
+function vEv(){F=F||newF();const P=nextP(),wk=F.kind=='wake',inp=(l,k,t='text')=>`<label>${l}<input type="${t}" value="${esc(F[k])}" oninput="F.${k}=this.value"></label>`;
+return`<h3>${edit<0?'אילוץ חדש':'עריכת אילוץ'}</h3><div class="c"><label>סוג<select onchange="F.kind=this.value;draw()">${opt([['ev','אירוע'],['wake','לא לקום לפני']],F.kind)}</select></label>
+${wk?'':inp('מה (לא חובה)','title')+inp('איפה','place')}
+<div class="r">${inp('תאריך','date','date')}<label>חוזר<select onchange="F.rep=+this.value">${opt([[0,'חד פעמי'],[1,'כל שבוע']],F.rep)}</select></label></div>
+<div class="r">${tb(wk?'שעה':'מ־','F','from')}${wk?'':tb('עד','F','to')}</div>
+${wk?'':`<div class="r">${inp('דקות מהבית','pre','number')}${inp('דקות לעבודה','tr','number')}</div>`}
+<div class="r"><button class="p" onclick="addEv()">${edit<0?'הוספה':'עדכון'}</button>${edit<0?'':'<button onclick="edit=-1;F=null;draw()">ביטול</button>'}</div></div>`+
+W.ev.map((e,i)=>`<div class="c r" style="align-items:center"><span style="flex:1">${e.kind=='wake'?'לא לקום לפני':esc(e.title||'אילוץ')}<br><small>${e.date?dm(e.date):'כל '+DN[e.wd]}, ${e.from} ${esc(e.place)}</small></span><button onclick="editEv(${i})">✏️</button><button onclick="delEv(${i})">🗑</button></div>`).join('')+
+`<h3>סנכרון iCloud</h3><div class="c">חודש העבודה הבא: <b>${dm(P[0])} עד ${dm(P.at(-1))}</b><textarea id="pa" rows="3" placeholder="הדביקי כאן"></textarea><div class="r"><button class="p" onclick="sync()">סנכרן יומן</button></div><small>${msg}</small>
+<details><summary>איך מגדירים את קיצור הדרך</summary><ol><li>בהגדרות האייפון, בחשבון שלך תחת iCloud, לוודא שלוח השנה מסונכרן.</li><li>באפליקציית קיצורים: Find Calendar Events. מסנן Calendar is (שם היומן מ־iCloud), ו־Start Date is between ${dm(P[0])} ל־${dm(P.at(-1))}.</li><li>Repeat with Each, ובתוכו Text: <bdi dir="ltr">Start|End|Title|Location</bdi>. ל־Start פורמט <bdi dir="ltr">yyyy-MM-dd HH:mm</bdi>, ל־End פורמט <bdi dir="ltr">HH:mm</bdi>.</li><li>Combine Text (New Lines) מתוך Repeat Results, ואז Copy to Clipboard.</li><li>מריצים, מדביקים כאן, לוחצים "סנכרן" ואז "שמירה". פעם בחודש מעדכנים את התאריכים.</li></ol></details></div>`}
+
+function vMore(){const num=(l,k,s)=>`<label>${l}<input type="number" step="${s}" value="${cfg()[k]}" onchange="W.set.${k}=+this.value;draw()"></label>`;
+return`<h3>הגדרות</h3><div class="c"><div class="r">${num('התארגנות (דק׳)','prep',5)}${num('שעות שינה','sleep',.25)}</div><div class="r">${tb('לישון עד','set','bed',15)}${tb('לא לקום לפני','set','wake',15)}</div>
+<label>הרגל נוסף<input id="hb"></label><div class="r"><button class="p" onclick="const v=$('hb').value.trim();if(v){W.habits.push(v);draw()}">הוספת הרגל</button></div></div>
+<h3>הערות לשיפור</h3><div class="c"><textarea id="id" rows="3" placeholder="מסך, ומה לשנות"></textarea><div class="r"><button class="p" onclick="const v=$('id').value.trim();if(v){W.ideas.push(v);draw()}">הוספה</button></div>
+${W.ideas.map((v,i)=>`<div class="r" style="align-items:center"><span style="flex:1">${i+1}. ${esc(v)}</span><button onclick="W.ideas.splice(${i},1);draw()">🗑</button></div>`).join('')}
+<button onclick="cp()">העתק הכל</button>${copyTxt?`<textarea rows="5" readonly>${esc(copyTxt)}</textarea>`:''}</div>`}
+
+function paint(rl,s,e){const p=n=>Math.max(0,Math.min(100,(n-420)/7.8)),i=rl.children[0],u=rl.children[1];i.style.right=p(s)+'%';i.style.width=p(e)-p(s)+'%';u.style.right=p(960)+'%';u.style.width=p(1080)-p(960)+'%'}
+function drag(rl){let s=+rl.dataset.s,e=+rl.dataset.e,tm,on,p,md,s0,e0,x0;paint(rl,s,e);
+rl.oncontextmenu=v=>v.preventDefault();
+rl.onpointerdown=v=>{const r=rl.getBoundingClientRect();p=420+(r.right-v.clientX)/r.width*780;s0=s;e0=e;x0=v.clientX;md=Math.abs(p-s)<35?'s':Math.abs(p-e)<35?'e':p>s&&p<e?'m':'';if(!md)return;rl.setPointerCapture(v.pointerId);tm=setTimeout(()=>{on=1;rl.classList.add('drag')},350)};
+rl.onpointermove=v=>{if(!on){if(Math.abs(v.clientX-x0)>10)clearTimeout(tm);return}const r=rl.getBoundingClientRect(),d=420+(r.right-v.clientX)/r.width*780-p,qt=n=>Math.round(n/15)*15;
+if(md=='m'){s=Math.max(420,Math.min(1200-(e0-s0),qt(s0+d)));e=s+e0-s0}else if(md=='s')s=Math.max(420,e0-720,Math.min(e0-60,qt(s0+d)));else e=Math.max(s0+60,Math.min(1200,s0+720,qt(e0+d)));paint(rl,s,e);$('tm').innerHTML=rng(s,e)};
+rl.onpointerup=rl.onpointercancel=()=>{clearTimeout(tm);if(on){on=0;rl.classList.remove('drag');if(s!=s0||e!=e0)setD('man',[s,e])}}}
+
+function draw(){document.documentElement.dataset.theme=S.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
+const lt=document.documentElement.dataset.theme=='light';
+$('app').innerHTML=`<div class="r" style="align-items:center"><h1>השעות שלי</h1><button onclick="theme()">${lt?'🌙 לילה':'☀️ יום'}</button></div>`+(note?`<div class="c w">${note}</div>`:'')+[vDay,vWeek,vMonth,vEv,vMore][tab]();
+if($('rl'))drag($('rl'));$('foot').hidden=false;bar();
+$('nav').innerHTML=['היום','שבוע','חודש','אילוצים','עוד'].map((n,i)=>`<button class="${i==tab?'sel':''}" onclick="tab=${i};draw();scrollTo(0,0)">${n}</button>`).join('')}
+function bar(){const P=period(today),k=P.filter(done),R=P.reduce((a,d)=>a+req(d),0),C=k.reduce((a,d)=>a+tot(d),0),B=k.filter(d=>d<=today).reduce((a,d)=>a+tot(d)-req(d),0);
+$('bar').innerHTML=`<div class="r"><small>נשאר החודש: <b>${du(Math.max(0,R-C))}</b></small><small>${B<0?'בחוסר':'בעודף'} כרגע: <b>${sg(B)}</b></small></div>`+(JSON.stringify(W)!=JSON.stringify(S)?`<div class="r"><button class="p" onclick="save()">שמירה</button><button onclick="W=cl(S);F=null;edit=-1;draw()">ביטול</button></div>`:'')}
+function move(n){miss=false;if(Math.abs(n)==31){const P=period(sel);sel=n>0?add(P.at(-1),1):add(P[0],-1)}else{sel=add(sel,n);while(Math.abs(n)==1&&D(sel).getDay()>4)sel=add(sel,n)}draw()}
+function persist(){const c=JSON.stringify(S);try{localStorage.setItem('hrs',c)}catch(e){}
+if(ref)q=q.then(()=>ref.set(JSON.parse(c))).catch(()=>{note='השמירה בענן נכשלה. הנתונים נשמרו רק בטלפון.';draw()})}
+function save(){for(const d in W.days){const x=W.days[d];if(x.in&&!x.lock){const r=rec(d);if(!r.off)x.lock=[r.start,r.end]}}S=cl(W);persist();draw()}
+function theme(){S.theme=W.theme=document.documentElement.dataset.theme=='light'?'dark':'light';persist();draw()}
+function setD(k,v){const x={...day(sel),[k]:v};if(v===undefined)delete x[k];W.days[sel]=x;draw()}
+function note_(v){W.days[sel]={...day(sel),note:v};bar()}
+function habit(i,v){setD('h',{...day(sel).h,[W.habits[i]]:v})}
+function punch(){const n=new Date();setD(day(sel).in?'out':'in',f(n.getHours()*60+n.getMinutes()))}
+function pick(o,k,st){const cur=(o=='F'?F:o=='set'?cfg():day(sel))[k]||{in:'07:30',out:'16:30',bed:'23:00',woke:'06:15'}[k]||'08:00',
+list=(n,s,v)=>opt([...Array(n/s)].map((_,i)=>[p2(i*s),p2(i*s)]),v);
+$('md').innerHTML=`<div class="c"><div class="r" dir="ltr"><select id="ph">${list(24,1,cur.slice(0,2))}</select><select id="pm">${list(60,st,p2(Math.floor(cur.slice(3)/st)*st))}</select></div><div class="r"><button class="p" onclick="ok('${o}','${k}')">אישור</button><button onclick="ok('${o}','${k}',1)">ניקוי</button><button onclick="$('md').style.display='none'">ביטול</button></div></div>`;$('md').style.display='flex'}
+function ok(o,k,clr){const v=clr?undefined:$('ph').value+':'+$('pm').value;$('md').style.display='none';
+if(o=='day')return setD(k,v);if(o=='F')F[k]=v||'';else{if(v)W.set[k]=v;else delete W.set[k]}draw()}
+function addEv(){const e={title:F.title,place:F.place,from:F.from||'08:00',to:F.to,pre:+F.pre,tr:+F.tr};if(F.kind=='wake')e.kind='wake';
+const d=F.date||sel;if(F.rep)e.wd=D(d).getDay();else e.date=d;if(edit<0)W.ev.push(e);else W.ev[edit]=e;edit=-1;F=null;draw()}
+function editEv(i){const e=W.ev[i];edit=i;F={...newF(),...e,kind:e.kind||'ev',rep:e.date?0:1,date:e.date||add(sel,e.wd-D(sel).getDay()),pre:e.pre??e.tr};draw();scrollTo(0,0)}
+function delEv(i){W.ev.splice(i,1);edit=-1;F=null;draw()}
+function sync(){const P=nextP(),N=[];$('pa').value.split('\n').forEach(l=>{const a=l.match(/(\d{4}-\d\d-\d\d) (\d\d:\d\d)\|[^|]*?(\d\d:\d\d)\|([^|]*)\|?(.*)/);
+if(a&&a[1]>=P[0]&&a[1]<=P.at(-1))N.push({src:'cal',date:a[1],from:a[2],to:a[3],title:a[4],place:a[5],tr:a[5]?30:0,pre:a[5]?30:0})});
+if(N.length){W.ev=W.ev.filter(e=>!(e.src=='cal'&&e.date>=P[0]&&e.date<=P.at(-1))).concat(N);msg=`נוספו ${N.length} אירועים. לחצי "שמירה".`}else msg='לא זוהו אירועים בטווח. בדקי את הפורמט והתאריכים.';draw()}
+function cp(){const t='בצע תיקונים:\n'+W.ideas.map((v,i)=>`${i+1}. ${v}`).join('\n');copyTxt=t;try{navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}draw()}
+
+(async()=>{const use=o=>{S={...cl(DEF),...o};W=cl(S)};try{const l=JSON.parse(localStorage.getItem('hrs'));if(l)use(l)}catch(e){}
+const load=(async()=>{if(!window.claude)return;const db=await claude.use('db'),u=await claude.use('user');if(!db||!u)return;
+const r=db.doc('data/users/'+await u.id()+'/state'),s=await r.get();if(s.exists)use(cl(s.data()));ref=r;return 1})();
+const got=await Promise.race([load,new Promise(r=>setTimeout(r,8000))]).catch(()=>0);
+if(!got){ref=null;note='אין חיבור לשמירה בענן. הנתונים נשמרים רק בטלפון.'}draw()})();
+</script></body></html>
